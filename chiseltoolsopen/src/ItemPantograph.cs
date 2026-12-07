@@ -481,10 +481,8 @@ namespace chisel.src
                     api.World.BlockAccessor.SetBlock(cpblockid, data.pos);
                     BELockedMicroblock cbec = api.World.BlockAccessor.GetBlockEntity(data.pos) as BELockedMicroblock;
                     if (cbec == null) { return; }
-                    cbec.BlockIds = data.matdata.ToArray();
-                    cbec.VoxelCuboids = new List<uint>(data.voxeldata);
+                    ChiselToolLoader.UpdateChiseledBlock(cbec, data.matdata.ToArray(), new List<uint>(data.voxeldata));
                     cbec.SetLock(byPlayer.PlayerUID, byPlayer.PlayerName, true);
-                    cbec.MarkDirty(true);
 
                 }
                 handling = EnumHandHandling.PreventDefaultAction;
@@ -522,7 +520,12 @@ namespace chisel.src
             //changemat
             if (tm == "CHANGEMAT")
             {
-                PasteMaterials(slot, blockSel,byPlayer);
+                if (bmb != null)
+                {
+                    ChiselToolLoader.MicroBlockSnapshot matsBefore = ChiselToolLoader.Snapshot(bmb);
+                    PasteMaterials(slot, blockSel, byPlayer);
+                    ChiselToolLoader.UpdateBlock(bmb, matsBefore);
+                }
                 handling = EnumHandHandling.PreventDefaultAction;
                 return;
             }
@@ -609,6 +612,7 @@ namespace chisel.src
             int changedvoxels = 0;
             int originalvolume = (int)(bmb.VolumeRel*16f*16f*16f);
             string copyname = slot.Itemstack.Attributes.GetString("copiedblockname", "");
+            ChiselToolLoader.MicroBlockSnapshot before = ChiselToolLoader.Snapshot(bmb);
             //copy - OVERRIDING THIS WITH PASTEALL
             if (tm == "PASTEALL")
             {
@@ -900,7 +904,6 @@ namespace chisel.src
                     {
                         bmb.BlockName = copyname;
                     }
-                    bmb.MarkDirty(true);
                     PantographData newpd = new PantographData();
                     newpd.voxeldata = SerializerUtil.Serialize<List<uint>>(bmb.VoxelCuboids);
                     newpd.pos = blockSel.Position;
@@ -911,7 +914,7 @@ namespace chisel.src
 
             }
             
-            bmb.MarkDirty(true);
+            ChiselToolLoader.UpdateBlock(bmb, before);
             handling = EnumHandHandling.PreventDefaultAction;
 
             return;
@@ -990,8 +993,7 @@ namespace chisel.src
 
 
             if (cuboids == null || cuboids.Count == 0) { return 0; }
-            bmb.VoxelCuboids = cuboids;
-            bmb.MarkDirty(true);
+            ChiselToolLoader.UpdateChiseledBlock(bmb, null, cuboids);
             return 16 * 16; //todo calculate actual voxels based on the bounds of the cuboids
         }
         public bool TryChangeBlockToChisel(BlockSelection blockSel, Entity byEntity, IPlayer byPlayer)
@@ -1093,10 +1095,7 @@ namespace chisel.src
                     if (bmb == null||bmb.VoxelCuboids==null) { undovoxels = null; }
                     else
                     {
-                        bmb.VoxelCuboids = new List<uint>(undovoxels);
-                        if (undomats != null) { bmb.BlockIds = undomats.ToArray(); }
-                        bmb.MarkDirty(true);
-                        
+                        ChiselToolLoader.UpdateChiseledBlock(bmb, undomats?.ToArray(), undovoxels);
                     }
                 }
 
@@ -1451,8 +1450,6 @@ namespace chisel.src
                         
                     }
                 }
-                bmb.MarkDirty(true);
-                ChiselToolLoader.Relight(api as ICoreServerAPI,blockSel.Position);
             }
             return true;
         }
@@ -1687,8 +1684,6 @@ namespace chisel.src
 
                     }
                 }
-                bmb.MarkDirty(true);
-                ChiselToolLoader.Relight(api as ICoreServerAPI, blockSel.Position);
             }
             return true;
         }
@@ -1997,7 +1992,8 @@ namespace chisel.src
                     }
                     voxelsWeNeedToCheck.RemoveAt(0);
                 }
-
+                
+                ChiselToolLoader.MicroBlockSnapshot snapshot = ChiselToolLoader.Snapshot(bmb);
                 //now we should have a list of voxels to edit
                 foreach (Vec3i v in voxelsToAlter)
                 {
@@ -2020,9 +2016,8 @@ namespace chisel.src
                     }
 
                 }
+                ChiselToolLoader.UpdateBlock(bmb, snapshot);
 
-
-                bmb.MarkDirty(true);
                 return changecounter;
             }
 
@@ -2047,6 +2042,8 @@ namespace chisel.src
             if (endco.Y == startco.Y) { endco.Y++; }
             if (endco.Z == startco.Z) { endco.Z++; }
             int cutvoxels = 0;
+
+            ChiselToolLoader.MicroBlockSnapshot before = ChiselToolLoader.Snapshot(bmb);
             //Loop thru all the dimensions of our plane (one dimension should be 0 size)
             for (int xc = startco.X; xc < endco.X; xc++)
             {
@@ -2085,7 +2082,7 @@ namespace chisel.src
                 }
             }
 
-            bmb.MarkDirty(true);
+            ChiselToolLoader.UpdateBlock(bmb, before);
             return cutvoxels;
         }
         public static bool InsideBounds(Vec3i vec)
@@ -2133,8 +2130,7 @@ namespace chisel.src
                 cuboids.Add(voxelint);
             }
             if (cuboids == null || cuboids.Count == 0) { return 0; }
-            bmb.VoxelCuboids = cuboids;
-            bmb.MarkDirty(true);
+            ChiselToolLoader.UpdateChiseledBlock(bmb, null, cuboids);
             return 16 * 16; //todo calculate actual voxels based on the bounds of the cuboids
         }
         public virtual int MirrorBlock(BlockSelection blockSel)
@@ -2177,8 +2173,7 @@ namespace chisel.src
 
 
             if (cuboids == null || cuboids.Count == 0) { return 0; }
-            bmb.VoxelCuboids = cuboids;
-            bmb.MarkDirty(true);
+            ChiselToolLoader.UpdateChiseledBlock(bmb, null, cuboids);
             return 16 * 16; //todo calculate actual voxels based on the bounds of the cuboids
         }
         public virtual int RotateBlock(BlockSelection blockSel)
@@ -2213,8 +2208,7 @@ namespace chisel.src
             }
 
             if (cuboids == null || cuboids.Count == 0) { return 0; }
-            bmb.VoxelCuboids = cuboids;
-            bmb.MarkDirty(true);
+            ChiselToolLoader.UpdateChiseledBlock(bmb, null, cuboids);
             return 16 * 16; //todo calculate actual voxels based on the bounds of the cuboids
         }
     }

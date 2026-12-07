@@ -324,15 +324,16 @@ namespace chisel.src
         {
             if (Api is ICoreClientAPI) { return; }
             if (statepassable == null || !statepassable.ContainsKey(newstate)) { return; }
+            
+            bool stateChanged = currentstate != newstate;
+            currentstate = newstate;
 
             //1.19
-            this.BlockIds = statematerials[newstate].ToArray();
-            
-            this.VoxelCuboids = statevoxels[newstate];
+            bool updated = ChiselToolLoader.UpdateChiseledBlock(this, statematerials[newstate].ToArray(), statevoxels[newstate]);
 
             currentstate = newstate;
            
-            MarkDirty(true);
+            if (stateChanged && !updated) MarkDirty(true);
             if (newstate == openname)
             {
                 sapi.Network.BroadcastBlockEntityPacket(Pos, (int)enPacketCode.SETOPEN);
@@ -343,9 +344,6 @@ namespace chisel.src
                 sapi.Network.BroadcastBlockEntityPacket(Pos, (int)enPacketCode.SETCLOSE);
                 
             }
-            this.MarkMeshDirty();
-            Api.World.BlockAccessor.SetBlock(this.Block.BlockId, Pos);
-            Api.World.BlockAccessor.TriggerNeighbourBlockUpdate(Pos);
 
 
 
