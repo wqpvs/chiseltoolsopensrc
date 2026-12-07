@@ -33,6 +33,7 @@ namespace chisel.src
         BlockPos pos;
         BlockEntityMicroBlock targetblock;
         string filter = "";
+        PortfolioDirectory portfolioDirectory;
         List<PantographData> shapes;
         InventoryBase pantographInventory;
         PantographData currentPantographData;
@@ -41,16 +42,17 @@ namespace chisel.src
         public GUIShapeBrowser(string filter,BlockPos pos,string dialogtitle,ICoreClientAPI capi) : base(dialogtitle,capi)
         {
             this.pos= pos;
-            if (filter!= null && filter != "") { filter = filter.Replace("\\", "");filter = filter.Replace("/",""); this.filter = filter; }
+            this.filter = (filter ?? "").Replace("\\", "").Replace("/", "");
             clientAPI = capi;
             if (capi == null ) { return; }
+            portfolioDirectory = new PortfolioDirectory(capi.GetOrCreateDataPath(ChiselToolLoader.voxelsavek));
             targetblock = null;
             if (pos != null) { targetblock = capi.World.BlockAccessor.GetBlockEntity(pos) as BlockEntityChisel; }
             int lastClickedMaterial = -1;
 
             //if (targetblock == null ) { capi.ShowChatMessage(ChiselToolLoader.ErrorWrap(Lang.Get("chiseltools:lookatchiseled"))); ; return; }
 
-            SetupInventory(filter);
+            SetupInventory(SearchPattern);
             //capi.World.Player.InventoryManager.OpenInventory((IInventory)inventory);
             SetupDialog();
         }
@@ -105,7 +107,10 @@ namespace chisel.src
 
         public void SetupInventory(string matchcode)
         {
-
+            virtualinventory = null;
+            loadedfilenames = new List<string>();
+            shapes = new List<PantographData>();
+            portfolioDirectory.Refresh();
             ItemSlot currenthotbar = capi.World.Player.InventoryManager.ActiveHotbarSlot;
             pantographInventory = null;
             currentPantographData = null;
@@ -142,7 +147,6 @@ namespace chisel.src
                 }
             }
             if (copiedmaterials == null) { TryClose(); return; }
-            shapes = new List<PantographData>();
             //get the default materials
             List<int> defaultblocks = GetBlockIndex(capi);
             List<int> mergedblocks = new List<int>();
@@ -179,13 +183,8 @@ namespace chisel.src
             //to do add the virtual item for the pantograph - have to check for a pantograph with valid data
             
             //load list of files
-            var dirpath = capi.GetOrCreateDataPath(ChiselToolLoader.voxelsavek);
-            matchcode=matchcode.Replace("\\","");
-            string[] rawfiles = System.IO.Directory.GetFiles(dirpath, matchcode);
-            List<string> files = new List<string>(rawfiles);
-            files.Sort();
+            List<string> files = new List<string>(portfolioDirectory.GetFiles(matchcode));
             if (files == null || files.Count() == 0) { return; } //TODO ADD ERROR MESSAGE
-            loadedfilenames = new List<string>();
             //cycle thru files
             foreach (string filename in files)
             {
@@ -231,7 +230,7 @@ namespace chisel.src
                 loadedfilenames.Add(path);
             }
             //now we need to create an inventory with these shapes some how
-            if (shapes.Count == 0) { capi.ShowChatMessage(ChiselToolLoader.ErrorWrap(Lang.Get("chiseltools:nofiles"))); return; } //TODO: this should trigger an error message
+            if (shapes.Count == 0) { return; }
             virtualinventory = new DummyInventory(capi, shapes.Count);
             
 
@@ -309,9 +308,9 @@ namespace chisel.src
             if (currentPantographData != null && pantographInventory != null && !(pantographInventory.Empty))
             {
                 main.AddTextInput(ElementBounds.Fixed(24,225,150,24), onSaveTextChange, CairoFont.WhiteSmallText(), "savefilename");
-                main.GetTextInput("savefilename").SetValue(currentPantographData.name);
+                main.GetTextInput("savefilename").SetValue(Path.GetFileName((currentPantographData.name ?? "").Replace('\\', '/')));
                 main.AddAutoSizeHoverText(Lang.Get("chiseltools:savefilename"), CairoFont.WhiteSmallText(), 300, ElementBounds.Fixed(24, 225, 150, 24));
-                main.AddButton(Lang.Get("chiseltools:saveshape"), OnClickSave, ElementBounds.Fixed(24,250,150,25), CairoFont.WhiteDetailText(), EnumButtonStyle.Small, "savefilebutton");
+                main.AddButton(Lang.Get("chiseltools:saveshape"), OnClickSave, ElementBounds.Fixed(24,250,150,25), CairoFont.WhiteDetailText().WithOrientation(EnumTextOrientation.Center), EnumButtonStyle.Small, "savefilebutton");
                 main.AddAutoSizeHoverText(Lang.Get("chiseltools:saveshapemouseover"), CairoFont.WhiteSmallText(), 300, ElementBounds.Fixed(50, 250, 85, 25));
                 main.AddContainer(ElementBounds.Fixed(24,67,150,150), "previewshape").AddInset(ElementBounds.Fixed(24, 67, 150, 150));
                 var container = main.GetContainer("previewshape");
@@ -324,6 +323,31 @@ namespace chisel.src
             GuiElementTextInput filterbox = main.GetTextInput("filterbox");
             ignorenextfilter = true;
             filterbox.SetValue(filter);
+            ignorenextfilter = false;
+
+            main.AddButton(Lang.Get(portfolioDirectory.IncludeSubfolders
+                    ? "chiseltools:includesubfolderson" : "chiseltools:includesubfoldersoff"),
+                OnToggleSubfolders, ElementBounds.Fixed(550, 39, 260, 24),
+                CairoFont.WhiteDetailText().WithOrientation(EnumTextOrientation.Center), EnumButtonStyle.Small);
+            main.AddButton(Lang.Get("chiseltools:portfoliofolderroot"), OnGoToRoot,
+                ElementBounds.Fixed(195, 73, 90, 24), CairoFont.WhiteDetailText().WithOrientation(EnumTextOrientation.Center), EnumButtonStyle.Small);
+            main.AddButton(Lang.Get("chiseltools:portfoliofolderup"), OnGoUp,
+                ElementBounds.Fixed(295, 73, 90, 24), CairoFont.WhiteDetailText().WithOrientation(EnumTextOrientation.Center), EnumButtonStyle.Small);
+            string[] folders = portfolioDirectory.GetSubfolders();
+            main.AddDropDown(new[] { "" }.Concat(folders).ToArray(),
+                new[] { Lang.Get("chiseltools:portfolioopensubfolder") }.Concat(folders.Select(Path.GetFileName)).ToArray(),
+                0, OnOpenSubfolder, ElementBounds.Fixed(395, 73, 500, 24), CairoFont.WhiteSmallText(), "folderlist");
+            string folderLabel = ChiselToolLoader.voxelsavek + "/" +
+                (portfolioDirectory.RelativePath == "." ? "" : portfolioDirectory.RelativePath.Replace('\\', '/') + "/");
+            ElementBounds folderBounds = ElementBounds.Fixed(195, 108, 985, 20);
+            main.AddStaticText(folderLabel.Length > 110 ? "..." + folderLabel.Substring(folderLabel.Length - 107) : folderLabel,
+                CairoFont.WhiteSmallText(), folderBounds);
+            main.AddAutoSizeHoverText(folderLabel, CairoFont.WhiteSmallText(), 800, folderBounds);
+            if (virtualinventory == null || virtualinventory.Count == 0)
+            {
+                main.AddStaticText(Lang.Get("chiseltools:nomatch"), CairoFont.WhiteSmallText(),
+                    ElementBounds.Fixed(195, 145, 985, 30));
+            }
             
             //shape preview area
             if (virtualinventory != null && virtualinventory.Count > 0 && shapes!=null&&shapes.Count>0)
@@ -333,10 +357,10 @@ namespace chisel.src
                 double itemSlotSize = 50*itemSlotScale;
                 double elementToDialogPadding = GuiStyle.ElementToDialogPadding;
                 double unscaledSlotPadding = GuiElementItemSlotGridBase.unscaledSlotPadding;
-                int browserFullHeight = virtualinventory.Count / browserColumns *(int) itemSlotSize;
-                double height = 765;
+                int browserFullHeight = (int)Math.Ceiling(virtualinventory.Count / (double)browserColumns) * (int)itemSlotSize;
+                double height = 697;
                 //This is the area on the screen we want the browser area to be
-                ElementBounds browserAreaSize = ElementBounds.Fixed(195, 67, 985, height).WithParent(dialogBounds);//full area for the shape browser
+                ElementBounds browserAreaSize = ElementBounds.Fixed(195, 135, 985, height).WithParent(dialogBounds);//full area for the shape browser
                 
                 //FULL BOUNDS, including hte full height if the area wasn't clipped
                 ElementBounds browserContainingBounds = ElementBounds.Fixed(browserAreaSize.fixedX, browserAreaSize.fixedY, browserAreaSize.fixedWidth, browserFullHeight);//full grid area if not clipped
@@ -376,7 +400,8 @@ namespace chisel.src
                     //TODO NEED TO ADD CLICK HANDLING TO SLOTS
                     //TODO ROTATE - SHOULD ADD ROTATION WHEN MOUSE OVER!
                     
-                        GuiElementHoverText text = new GuiElementHoverText(capi, shapes[c].name, CairoFont.WhiteSmallText(), 200, browserItemSlotBounds);
+                        string relativeFilename = Path.GetRelativePath(portfolioDirectory.CurrentPath, loadedfilenames[c]);
+                        GuiElementHoverText text = new GuiElementHoverText(capi, shapes[c].name + "\n" + relativeFilename, CairoFont.WhiteSmallText(), 300, browserItemSlotBounds);
                         text.ZPosition = 1000;
                         slotcontainer.Add(text);
                     
@@ -507,6 +532,42 @@ namespace chisel.src
         {
             TryClose();
         }
+        private string SearchPattern => string.IsNullOrEmpty(filter) ? "*" : "*" + filter + "*";
+
+        private void RefreshPortfolio()
+        {
+            SetupInventory(SearchPattern);
+            SetupDialog();
+        }
+
+        private bool OnToggleSubfolders()
+        {
+            portfolioDirectory.IncludeSubfolders = !portfolioDirectory.IncludeSubfolders;
+            RefreshPortfolio();
+            return true;
+        }
+
+        private bool OnGoToRoot()
+        {
+            portfolioDirectory.GoToRoot();
+            RefreshPortfolio();
+            return true;
+        }
+
+        private bool OnGoUp()
+        {
+            portfolioDirectory.GoUp();
+            RefreshPortfolio();
+            return true;
+        }
+
+        private void OnOpenSubfolder(string path, bool selected)
+        {
+            if (!selected || string.IsNullOrEmpty(path)) { return; }
+            portfolioDirectory.OpenSubfolder(path);
+            RefreshPortfolio();
+        }
+
         private bool GetClick(int slotno)
         {
             if (slotno == -1) { return true; }
@@ -515,8 +576,7 @@ namespace chisel.src
 
             string result = ChiselToolLoader.loader.PortfolioLoad(loadedfilenames[slotno], true,false);
             capi.ShowChatMessage(result);
-            SetupInventory(filter);
-            SetupDialog();
+            RefreshPortfolio();
             return true;
         }
 
@@ -552,8 +612,7 @@ namespace chisel.src
             //workingdata.blockcodes[0] = targetDesc;
             //need to update the active pantograph
             ChiselToolLoader.SetClientPantograph(capi, workingdata);
-            SetupInventory(filter);
-            SetupDialog();
+            RefreshPortfolio();
             return true;
         }
         private bool OnClickSave()
@@ -562,8 +621,8 @@ namespace chisel.src
             string filename= i.Text;
             if (filename == "") { return false; }
             if (ChiselToolLoader.loader == null) { return false; }
-            capi.ShowChatMessage(ChiselToolLoader.loader.PortfolioSave(filename));
-            SetupInventory("*" + filename + "*");
+            capi.ShowChatMessage(ChiselToolLoader.loader.PortfolioSave(filename, portfolioDirectory));
+            RefreshPortfolio();
             
             return true;
         }
@@ -580,12 +639,9 @@ namespace chisel.src
                 ignorenextfilter = false;
                 return;
             }
-            if (newfilter == "") { return; }
-            filter =newfilter;
-            filter = filter.Replace("*", "");
-            SetupInventory("*" + newfilter + "*");
-            filterfocus = true; 
-            SetupDialog();
+            filter = (newfilter ?? "").Replace("\\", "").Replace("/", "");
+            filterfocus = true;
+            RefreshPortfolio();
             
         }
 

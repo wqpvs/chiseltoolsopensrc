@@ -2,8 +2,8 @@
   "profiles": {
     "Client": {
       "commandName": "Executable",
-      "executablePath": "C:\\Users\\quent\\AppData\\Roaming\\Vintagestory\\Vintagestory.exe",
-      "commandLineArgs": "\"$(VINTAGE_STORY)/Vintagestory.dll\" --tracelog --addModPath \"$(ProjectDir)/bin/$(Configuration)/Mods\"",
+      "executablePath": "dotnet",
+      "commandLineArgs": "\"$(VINTAGE_STORY)/Vintagestory.dll\" -o TestWorld --tracelog --addModPath \"$(ProjectDir)/bin/$(Configuration)/Mods\"",
       "workingDirectory": "$(VINTAGE_STORY)"
     },
     "Server": {

@@ -4,8 +4,8 @@
   "name": "chiseltools",
   "description": "Quentin's Chiseling Tools Open'",
   "authors": [
-        "QPTech"
-    ],
-  "version": "1.18.1"
-  
+    "QPTech",
+    "Zaedin"
+  ],
+  "version": "1.19.0"
 }

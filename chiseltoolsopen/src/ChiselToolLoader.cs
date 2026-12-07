@@ -329,26 +329,42 @@ namespace chisel.src
 
 
 
-        public string PortfolioSave(string filename)
+        public string PortfolioSave(string filename, PortfolioDirectory directory = null)
         {
 
             PantographData data = PantographData.TryGrabFromSlot(capi, capi.World.Player.InventoryManager.ActiveHotbarSlot);
 
             if (data == null) { return Lang.Get("chiseltools:nopanto"); }
             data.name = filename;
-            var path = capi.GetOrCreateDataPath(voxelsavek);  //APIExtensions.GetDataPath(api, filename);
-            path = System.IO.Path.Combine(path, filename);
-            TextWriter writer = null;
             try
             {
+                directory ??= new PortfolioDirectory(capi.GetOrCreateDataPath(voxelsavek));
                 var serializer = new XmlSerializer(typeof(PantographData));
-                writer = new StreamWriter(path, false);
-                serializer.Serialize(writer, data);
+                directory.SaveFile(filename, writer => serializer.Serialize(writer, data));
             }
-            finally
+            catch (UnauthorizedAccessException)
             {
-                if (writer != null)
-                    writer.Close();
+                return ErrorWrap(Lang.Get("chiseltools:portfoliosaveaccessdenied"));
+            }
+            catch (System.Security.SecurityException)
+            {
+                return ErrorWrap(Lang.Get("chiseltools:portfoliosaveaccessdenied"));
+            }
+            catch (ArgumentException)
+            {
+                return ErrorWrap(Lang.Get("chiseltools:portfoliosaveinvalidpath"));
+            }
+            catch (NotSupportedException)
+            {
+                return ErrorWrap(Lang.Get("chiseltools:portfoliosaveinvalidpath"));
+            }
+            catch (IOException)
+            {
+                return ErrorWrap(Lang.Get("chiseltools:portfoliosavefailed"));
+            }
+            catch (InvalidOperationException)
+            {
+                return ErrorWrap(Lang.Get("chiseltools:portfoliosavefailed"));
             }
 
             return Lang.Get("chiseltools:filesaved") + " " + filename;
