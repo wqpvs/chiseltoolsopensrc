@@ -17,10 +17,10 @@
 	lightAbsorption: 0,
 	heldTpIdleAnimation: "holdbothhandslarge", heldRightReadyAnimation: "heldblockready", heldTpUseAnimation: "twohandplaceblock",
 	sounds: {
-		"place": "block/planks",
-		"break": "block/glass",
-		"hit": "block/glass",
-		"walk": "walk/glass*",
+		"place": "game:block/planks",
+		"break": "game:block/glass",
+		"hit": "game:block/glass",
+		"walk": "game:walk/glass*",
 	},
 	collisionSelectionBoxes: [
 		{ x1: 0.0625, y1: 0, z1: 0.0625, x2: 0.5, y2: 0.625, z2: 0.5 },

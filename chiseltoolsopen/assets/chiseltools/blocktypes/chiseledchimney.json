@@ -22,7 +22,7 @@
 		},
 	},
 	sounds: {
-		walk: "walk/stone",
+		walk: "game:walk/stone",
 	},
 	sideopaque: {
 		all: false

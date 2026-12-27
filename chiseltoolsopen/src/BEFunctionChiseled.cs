@@ -194,7 +194,7 @@ namespace chisel.src
                 }
             }
             AssetLocation soundal = usesound;
-            if (Api is ICoreServerAPI) { Api.World.PlaySoundAt(soundal, Pos, 0); }
+            if (Api is ICoreServerAPI && !string.IsNullOrEmpty(usesound)) { Api.World.PlaySoundAt(soundal, Pos, 0); }
             string targetstate = currentstate;
             if (currentstate == closename) { SetState(openname); targetstate = openname; }
             else { SetState(closename); targetstate = closename; }

@@ -74,10 +74,10 @@
 	sideAo: { all: false },
 	lightAbsorption: 0,
 	sounds: {
-		walk: "walk/stone",
-		break: "block/ceramicplace",
-		hit: "block/ceramichit",
-		place: "block/ceramicplace"
+		walk: "game:walk/stone",
+		break: "game:block/ceramicplace",
+		hit: "game:block/ceramichit",
+		place: "game:block/ceramicplace"
 	},
 	sideopaque: {
 		all: false

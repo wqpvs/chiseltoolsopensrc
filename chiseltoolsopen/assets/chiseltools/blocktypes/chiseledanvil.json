@@ -48,10 +48,10 @@
 			]
 	},
 	sounds: {
-		"place": "block/anvil",
-		"break": "block/anvil",
-		"hit": "block/anvil",
-		"walk": "walk/stone*"
+		"place": "game:block/anvil",
+		"break": "game:block/anvil",
+		"hit": "game:block/anvil",
+		"walk": "game:walk/stone*"
 	},
 	tpHandTransform: {
 		translation: { x: -0.9, y: -0.3, z: -0.5 },
