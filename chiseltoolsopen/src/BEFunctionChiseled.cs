@@ -335,12 +335,12 @@ namespace chisel.src
             MarkDirty(true);
             if (newstate == openname)
             {
-                sapi.Network.BroadcastBlockEntityPacket(Pos, (int)enPacketCode.SETOPEN);
+                sapi.Network.BroadcastBlockEntityPacket(new FastBlockPos(Pos), (int)enPacketCode.SETOPEN);
                 
             }
             else if (newstate == closename)
             {
-                sapi.Network.BroadcastBlockEntityPacket(Pos, (int)enPacketCode.SETCLOSE);
+                sapi.Network.BroadcastBlockEntityPacket(new FastBlockPos(Pos), (int)enPacketCode.SETCLOSE);
                 
             }
             this.MarkMeshDirty();
