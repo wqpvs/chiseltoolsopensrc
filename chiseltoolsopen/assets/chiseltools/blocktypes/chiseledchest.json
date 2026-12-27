@@ -24,10 +24,6 @@
 			"normal-generic": "chestcontents"
 			
 		},
-		storageType: {
-			"normal-generic": 189
-			
-		},
 		retrieveOnly: {
 			"normal-generic": false
 			

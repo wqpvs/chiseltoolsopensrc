@@ -2,7 +2,7 @@
 	ingredientPattern: "L	H",
 	ingredients: {
 		"L": { type: "item", code: "truechisel-*", quantity: 1, "isTool": true },
-		"H": { type: "block", code: "game:anvil-*","name": "metal", quantity: 1 }
+		"H": { type: "block", code: "game:anvil-singlehorn-*","name": "metal", quantity: 1 }
 	},
 	width: 1,
 	height: 2,

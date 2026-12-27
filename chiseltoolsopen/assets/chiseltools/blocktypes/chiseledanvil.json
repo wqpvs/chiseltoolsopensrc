@@ -29,7 +29,7 @@
 	lightAbsorption: 0,
 	maxStackSize: 1,
 	textures: {
-		all: { base: "game:block/metal/anvil/{metal}" },
+		metal: { base: "game:block/metal/anvil/{metal}" },
 		ironbloom: { base: "game:item/resource/ironbloom" },
 		blistersteel: { base: "game:block/metal/ingot/blistersteel" },
 	},

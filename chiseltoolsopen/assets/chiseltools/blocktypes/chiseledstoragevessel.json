@@ -30,9 +30,6 @@
 		dialogTitleLangCode: {
 			"normal": "vesselcontents"
 		},
-		storageType: {
-			"normal": 32
-		},
 		retrieveOnly: {
 			"normal": false
 		},

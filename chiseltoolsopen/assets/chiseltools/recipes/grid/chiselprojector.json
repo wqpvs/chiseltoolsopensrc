@@ -3,7 +3,7 @@
 	ingredientPattern: "L	H",
 	ingredients: {
 		"L": { type: "item", code: "truechisel-*", quantity: 1, "isTool": true },
-		"H": { type: "item", code: "game:nightvisiondevice", quantity: 1 }
+		"H": { type: "item", code: "game:nightvisiondevice-*", quantity: 1 }
 	},
 	width: 1,
 	height: 2,
@@ -14,7 +14,7 @@
 	ingredientPattern: "L	H",
 	ingredients: {
 		"L": { type: "item", code: "game:chisel-*", quantity: 1, "isTool": true },
-		"H": { type: "item", code: "game:nightvisiondevice", quantity: 1 }
+		"H": { type: "item", code: "game:nightvisiondevice-*", quantity: 1 }
 	},
 	width: 1,
 	height: 2,
