@@ -49,10 +49,10 @@
 		burnDuration: 10,
 	},
 	sounds: {
-		"place": "block/planks",
-		"hit": "block/planks",
-		"break": "block/planks",
-		"hit": "block/planks"
+		"place": "game:block/planks",
+		"hit": "game:block/planks",
+		"break": "game:block/planks",
+		"hit": "game:block/planks"
 	},
 	rainPermeable: true,
 	materialDensity: 600,

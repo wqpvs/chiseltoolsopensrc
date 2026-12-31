@@ -229,8 +229,7 @@ namespace chiseltools.src
             chiseleditemstack = null;
             meshdata = null;
             Blockentity.MarkDirty(true);
-            byte[] b = new byte[0];
-            if (triggernewmesh&&sapi!=null) { sapi.Network.BroadcastBlockEntityPacket(Pos, resetmeshpacket,b ); }
+            if (triggernewmesh&&sapi!=null) { sapi.Network.BroadcastBlockEntityPacket(new FastBlockPos(Pos), resetmeshpacket); }
         }
         public override void OnReceivedServerPacket(int packetid, byte[] data)
         {

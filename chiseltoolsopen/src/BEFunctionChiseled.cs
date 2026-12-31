@@ -194,7 +194,7 @@ namespace chisel.src
                 }
             }
             AssetLocation soundal = usesound;
-            if (Api is ICoreServerAPI) { Api.World.PlaySoundAt(soundal, Pos, 0); }
+            if (Api is ICoreServerAPI && !string.IsNullOrEmpty(usesound)) { Api.World.PlaySoundAt(soundal, Pos, 0); }
             string targetstate = currentstate;
             if (currentstate == closename) { SetState(openname); targetstate = openname; }
             else { SetState(closename); targetstate = closename; }
@@ -335,12 +335,12 @@ namespace chisel.src
             MarkDirty(true);
             if (newstate == openname)
             {
-                sapi.Network.BroadcastBlockEntityPacket(Pos, (int)enPacketCode.SETOPEN);
+                sapi.Network.BroadcastBlockEntityPacket(new FastBlockPos(Pos), (int)enPacketCode.SETOPEN);
                 
             }
             else if (newstate == closename)
             {
-                sapi.Network.BroadcastBlockEntityPacket(Pos, (int)enPacketCode.SETCLOSE);
+                sapi.Network.BroadcastBlockEntityPacket(new FastBlockPos(Pos), (int)enPacketCode.SETCLOSE);
                 
             }
             this.MarkMeshDirty();

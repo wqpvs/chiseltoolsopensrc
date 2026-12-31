@@ -11,7 +11,7 @@
 	"fertility": 0,
 	resistance: 2,
 	sounds: {
-		"walk": "walk/stone",
+		"walk": "game:walk/stone",
 		byTool: {
 			"Pickaxe": { hit: "block/rock-hit-pickaxe", break: "block/rock-break-pickaxe" }
 		}

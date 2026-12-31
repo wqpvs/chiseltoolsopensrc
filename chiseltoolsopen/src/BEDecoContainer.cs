@@ -42,7 +42,36 @@ namespace chiseltools.src
             */
         }
 
-        
-        
+        bool HasCover => GetBehavior<BEBChiseledCover>()?.ChiseledItemStack != null;
+
+        //The lid animation renders the original container model, so it must not play while a chiseled shape covers it
+        protected override void OnInvOpened(IPlayer player)
+        {
+            if (!HasCover) { base.OnInvOpened(player); return; }
+            OnInventoryOpened(player);
+            Inventory.PutLocked = retrieveOnly && player.WorldData.CurrentGameMode != EnumGameMode.Creative;
+        }
+
+        //Sent when another player opens or closes the container
+        public override void OnReceivedServerPacket(int packetId, SerializedData packetData)
+        {
+            if (packetId == 5001 && HasCover)
+            {
+                OpenContainerLidPacket lidPacket = packetData.Deserialize<OpenContainerLidPacket>();
+                if (lidPacket.Opened)
+                {
+                    LidOpenEntityId.Add(lidPacket.EntityId);
+                    return;
+                }
+            }
+            base.OnReceivedServerPacket(packetId, packetData);
+        }
+
+        public override void FromTreeAttributes(ITreeAttribute tree, IWorldAccessor worldForResolving)
+        {
+            base.FromTreeAttributes(tree, worldForResolving);
+            //a shape was added while someone has the container open
+            if (Api?.Side == EnumAppSide.Client && HasCover) { CloseLid(); }
+        }
     }
 }
