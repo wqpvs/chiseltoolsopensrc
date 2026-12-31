@@ -45,8 +45,8 @@
 		},
 		variantByGroup: "variant",
 		variantByGroupInventory: "variant",
-		openSound: "sounds/block/vesselopen",
-		closeSound: "sounds/block/vesselclose",
+		openSound: "game:sounds/block/vesselopen",
+		closeSound: "game:sounds/block/vesselclose",
 	},
 	variantgroups: [
 		{ code: "variant", states: ["burned"] },
